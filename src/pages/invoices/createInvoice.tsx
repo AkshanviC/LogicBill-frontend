@@ -607,7 +607,7 @@ export default function CreateInvoice() {
                             <LabeledInput label="Bill No." value={headerDetails.billNo} onChange={(value) => { setheaderDetails({ ...headerDetails, billNo: value }) }} placeholder="e.g. 17" error={errors.headerDetails?.billNo} />
 
                         </div> : ""}
-                        <LabeledInput label="Date" value={headerDetails.date} onChange={(value) => { setheaderDetails({ ...headerDetails, date: value }) }} placeholder="DD-MM-YYYY" error={errors.headerDetails?.date} />
+                        <LabeledInput label="Date" value={headerDetails.date} onChange={(value) => { setheaderDetails({ ...headerDetails, date: value }) }} placeholder="DD-MM-YYYY" error={errors.headerDetails?.date} maxLength={10} />
                         <LabeledInput label="Purchase Order No." value={headerDetails.pono} onChange={(value) => { setheaderDetails({ ...headerDetails, pono: value }) }} placeholder="e.g. 17" error={errors.headerDetails?.pono} type="number" />
                         <LabeledInput label="E-way Bill No." value={headerDetails.ewayBillNo} onChange={(value) => { setheaderDetails({ ...headerDetails, ewayBillNo: value }) }} placeholder="e.g. 17" error={errors.headerDetails?.ewayBillNo} type="number" maxLength={12} />
                         <div className="gstComp">
