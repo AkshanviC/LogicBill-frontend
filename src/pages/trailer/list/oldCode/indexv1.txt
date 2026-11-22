@@ -1,0 +1,319 @@
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { IconChevLeft, IconChevRight, IconFilter, IconSearch, IconX } from "../../../assets/Icons.tsx";
+import { ROUTES } from "../../../utils/routes.ts";
+
+// Move these into your interfaces folder if you prefer (e.g. interfaces/trailer.ts)
+interface TransportFirm {
+    id: number;
+    name: string | null;
+}
+
+interface TrailerRow {
+    id: number;
+    regNo: string;
+    transportFirmIds: number[];
+    createdAt?: string;
+}
+
+interface TrailerListResponse {
+    data: TrailerRow[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+}
+
+// Adjust to match your router / API mounts
+
+const TRAILERS_API = "/api/trailers";
+const TRANSPORT_FIRMS_API = "/api/transport-firms";
+
+const LIMIT = 10;
+
+const TrailerListComponent: React.FC = () => {
+    const navigate = useNavigate();
+
+    const [trailers, setTrailers] = useState<TrailerRow[]>([]);
+    const [total, setTotal] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [page, setPage] = useState(1);
+
+    const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [transportFirmId, setTransportFirmId] = useState("");
+
+    const [firms, setFirms] = useState<TransportFirm[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    const [dropdownOpen, setDropdownOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    // id -> name lookup for the table and filter chip
+    const firmNames = useMemo(() => {
+        const map = new Map<number, string>();
+        firms.forEach((firm) => map.set(firm.id, firm.name || `Firm #${firm.id}`));
+        return map;
+    }, [firms]);
+
+    const firmLabel = (id: number) => firmNames.get(id) ?? `Firm #${id}`;
+
+    // close dropdown on outside click
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+                setDropdownOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    // Debounce search
+    useEffect(() => {
+        const t = setTimeout(() => {
+            setDebouncedSearch(search);
+            setPage(1);
+        }, 350);
+        return () => clearTimeout(t);
+    }, [search]);
+
+    // Load transport firms for the filter
+    useEffect(() => {
+        fetch(`${import.meta.env.VITE_APP_API_URL}${TRANSPORT_FIRMS_API}`)
+            .then((res) => res.json())
+            .then((res) => setFirms(Array.isArray(res) ? res : []))
+            .catch((err) => console.error(err));
+    }, []);
+
+    // Fetch trailers
+    useEffect(() => {
+        let cancelled = false;
+
+        const loadTrailers = async () => {
+            setLoading(true);
+            setError(null);
+            try {
+                const params = new URLSearchParams({ page: String(page), limit: String(LIMIT) });
+                if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+                if (transportFirmId) params.set("transportFirmId", transportFirmId);
+
+                const res = await fetch(`${import.meta.env.VITE_APP_API_URL}${TRAILERS_API}?${params.toString()}`);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || "Failed to load trailers.");
+
+                if (!cancelled) {
+                    const result = data as TrailerListResponse;
+                    setTrailers(result.data);
+                    setTotal(result.total);
+                    setTotalPages(result.totalPages);
+                }
+            } catch (err) {
+                if (!cancelled) setError((err as Error).message || "Failed to load trailers.");
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+
+        loadTrailers();
+        return () => {
+            cancelled = true;
+        };
+    }, [page, debouncedSearch, transportFirmId]);
+
+    const handleFirmFilter = (value: string) => {
+        setTransportFirmId(value);
+        setPage(1);
+    };
+
+    const clearFilters = () => {
+        setTransportFirmId("");
+        setPage(1);
+    };
+
+    const activeFilterCount = transportFirmId ? 1 : 0;
+
+    const renderPageButtons = () => {
+        const pages: (number | "…")[] = [];
+        if (totalPages <= 7) {
+            for (let i = 1; i <= totalPages; i++) pages.push(i);
+        } else {
+            pages.push(1);
+            if (page > 3) pages.push("…");
+            for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) pages.push(i);
+            if (page < totalPages - 2) pages.push("…");
+            pages.push(totalPages);
+        }
+        return pages.map((p, i) =>
+            p === "…" ? (
+                <span key={`e${i}`} style={{ color: "var(--text-muted)", padding: "0 4px", fontFamily: "var(--font-mono)", fontSize: 12 }}>…</span>
+            ) : (
+                <button key={p} className={`il-page-btn${page === p ? " active" : ""}`} onClick={() => setPage(p as number)}>{p}</button>
+            )
+        );
+    };
+
+    const createMenu = [
+        { label: "Create Invoice", path: ROUTES.createInvoice },
+        { label: "Create Trailer", path: ROUTES.createTrailer },
+        { label: "Create User", path: ROUTES.createUser },
+    ];
+
+    return (
+        <div className="il-root">
+
+            {/* Header */}
+            <div className="il-header">
+                <div>
+                    <div className="il-eyebrow">Logic Bill</div>
+                    <h1 className="il-title">Trailer<span>s</span></h1>
+                </div>
+                <div className="il-search-wrap">
+                    <span className="il-search-icon"><IconSearch /></span>
+                    <input
+                        className="il-search"
+                        type="text"
+                        placeholder="Search by registration number…"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                </div>
+                <div>
+                    <button className="il-btn il-btn-primary" onClick={() => navigate(ROUTES.invoiceList)}>
+                        Invoices
+                    </button>
+                </div>
+                <div ref={dropdownRef} style={{ position: "relative", display: "inline-block" }}>
+                    <button className="il-btn il-btn-primary" onClick={() => setDropdownOpen((prev) => !prev)}>
+                        Create ▾
+                    </button>
+
+                    {dropdownOpen && (
+                        <div
+                            style={{
+                                position: "absolute",
+                                top: "110%",
+                                left: 0,
+                                background: "#fff",
+                                border: "1px solid #e0e0e0",
+                                borderRadius: "8px",
+                                boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+                                minWidth: "160px",
+                                zIndex: 1000,
+                                overflow: "hidden",
+                            }}
+                        >
+                            {createMenu.map((item) => (
+                                <div
+                                    key={item.path}
+                                    onClick={() => {
+                                        navigate(item.path);
+                                        setDropdownOpen(false);
+                                    }}
+                                    style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "black" }}
+                                    onMouseEnter={(e) => (e.currentTarget.style.background = "#3b81fa")}
+                                    onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")}
+                                >
+                                    {item.label}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Filter bar */}
+            <div className="il-filterbar">
+                <span className="il-filter-label"><IconFilter /> Filters</span>
+
+                <select
+                    className={`il-filter-select${transportFirmId ? " active" : ""}`}
+                    value={transportFirmId}
+                    onChange={(e) => handleFirmFilter(e.target.value)}
+                >
+                    <option value="">All Transport Firms</option>
+                    {firms.map((firm) => (
+                        <option key={firm.id} value={firm.id}>{firm.name || `Firm #${firm.id}`}</option>
+                    ))}
+                </select>
+
+                {activeFilterCount > 0 && (
+                    <button className="il-clear-all" onClick={clearFilters}>
+                        Clear all ({activeFilterCount})
+                    </button>
+                )}
+            </div>
+
+            {/* Active filter chips */}
+            {transportFirmId && (
+                <div className="il-chips">
+                    <span className="il-chip">
+                        Transport Firm: {firmLabel(Number(transportFirmId))}
+                        <button className="il-chip-remove" onClick={clearFilters}>
+                            <IconX />
+                        </button>
+                    </span>
+                </div>
+            )}
+
+            {error && <div className="il-error">⚠ {error}</div>}
+
+            {/* Table */}
+            <div className="il-card">
+                <div className="il-table-wrap">
+                    <table className="il-table">
+                        <thead>
+                            <tr>
+                                <th>#ID</th>
+                                <th>Reg No</th>
+                                <th>Transport Firms</th>
+                                <th>Created</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {loading ? (
+                                <tr><td colSpan={4}><div className="il-state"><div className="il-spinner" />Loading trailers…</div></td></tr>
+                            ) : trailers.length === 0 ? (
+                                <tr><td colSpan={4}><div className="il-state">
+                                    <div className="il-state-icon">◻</div>
+                                    {activeFilterCount > 0 || debouncedSearch ? "No trailers match the current filters" : "No trailers found"}
+                                </div></td></tr>
+                            ) : (
+                                trailers.map((trailer) => (
+                                    <tr key={trailer.id}>
+                                        <td className="id-cell">{trailer.id}</td>
+                                        <td className="bill-no">{trailer.regNo ?? "—"}</td>
+                                        <td>
+                                            {trailer.transportFirmIds?.length > 0 ? (
+                                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                                                    {trailer.transportFirmIds.map((id) => (
+                                                        <span key={id} className="il-id-badge client">{firmLabel(id)}</span>
+                                                    ))}
+                                                </div>
+                                            ) : "—"}
+                                        </td>
+                                        <td>{trailer.createdAt ? new Date(trailer.createdAt).toLocaleDateString() : "—"}</td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {!loading && trailers.length > 0 && (
+                    <div className="il-pagination">
+                        <span>Showing {(page - 1) * LIMIT + 1}–{Math.min(page * LIMIT, total)} of {total} trailers</span>
+                        <div className="il-page-btns">
+                            <button className="il-page-btn" onClick={() => setPage((p) => p - 1)} disabled={page === 1}><IconChevLeft /></button>
+                            {renderPageButtons()}
+                            <button className="il-page-btn" onClick={() => setPage((p) => p + 1)} disabled={page === totalPages}><IconChevRight /></button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default TrailerListComponent;

@@ -108,6 +108,13 @@ interface InvoiceRow {
     loadingCharge: number;
     cgst: number;
     sgst: number;
+    productDescription: string;
+    hsn: "";
+    uom: "";
+    noOfLoads: number,
+    discount: number,
+    cgstRate: number,
+    sgstRate: number,
 }
 interface Address {
     id: number;

@@ -5,10 +5,8 @@ import { toast } from "react-toastify";
 import Spinner from "../../components/spinner";
 import { AddAddressModal } from "../../components/invoices";
 import "./createInvoice/createInvoice.css"
-import { validateInvoiceForm, getFirstErrorMessage } from "../invoices/createInvoice/invoiceValidation"; // adjust path to where you save invoiceValidation.ts
+import { validateInvoiceForm, getFirstErrorMessage } from "../invoices/createInvoice/invoiceValidation";
 import type { ValidationErrors, RowErrors } from "../invoices/createInvoice/invoiceValidation.ts";
-// ── Types ──────────────────────────────────────────────────────────────────
-
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 function toWords(num: number): string {
@@ -32,9 +30,8 @@ function fmt(n: string | number): string {
     return num.toLocaleString("en-IN");
 }
 
-// const CONTAINER_SIZES = ["1x20FT", "1x40FT", "2x20FT", "2x40FT"] as const;
-
-// type ContainerSize = typeof CONTAINER_SIZES[number];
+// ── Prabha client IDs ──────────────────────────────────────────────────────
+const PRABHA_CLIENT_IDS = [6, 7];
 
 const defaultRow = (): InvoiceRow => ({
     id: Date.now(),
@@ -66,6 +63,14 @@ const defaultRow = (): InvoiceRow => ({
     cgst: 0,
     sgst: 0,
     fromToId: 1,
+    // Prabha-specific fields
+    productDescription: "",
+    hsn: "",
+    uom: "",
+    noOfLoads: 0,
+    discount: 0,
+    cgstRate: 0,
+    sgstRate: 0,
 });
 
 // ── Sub-components ─────────────────────────────────────────────────────────
@@ -115,10 +120,10 @@ interface RowEditorProps {
     onChange: (field: keyof InvoiceRow, value: string | number) => void;
     onRemove: () => void;
     errors?: RowErrors;
-    //address: { id: number; from: string, to: string, clientId: number, created_at: string, updated_at: string }[] | [];
+    isPrabha?: boolean;
 }
 
-function RowEditor({ row, index, canRemove, onChange, onRemove, errors }: RowEditorProps) {
+function RowEditor({ row, index, canRemove, onChange, onRemove, errors, isPrabha = false }: RowEditorProps) {
     return (
         <div style={{ background: "#f5f8ff", border: "1.5px solid #dde6f8", borderRadius: 10, padding: 16, marginBottom: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
@@ -139,63 +144,67 @@ function RowEditor({ row, index, canRemove, onChange, onRemove, errors }: RowEdi
                 </div>
             ) : null}
 
-            <div style={{ marginBottom: 10 }}>
-                <LabeledInput label="Description" value={row.description} onChange={(v) => onChange("description", v)} error={errors?.description} />
-            </div>
+            {isPrabha ? (
+                // ── Prabha template fields ─────────────────────────────────
+                <>
+                    <div style={{ marginBottom: 10 }}>
+                        <LabeledInput
+                            label="Product Description"
+                            value={row.productDescription}
+                            onChange={(v) => onChange("productDescription", v)}
+                            placeholder="e.g. Being the transportation charge"
+                            error={errors?.productDescription}
+                            maxLength={255}
+                        />
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                        <LabeledInput label="HSN" value={row.hsn} onChange={(v) => onChange("hsn", v)} placeholder="e.g. 996511" />
+                        <LabeledInput label="UOM" value={row.uom} onChange={(v) => onChange("uom", v)} placeholder="e.g. NOS" />
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                        <LabeledInput label="No. of Loads" value={row.noOfLoads} onChange={(v) => onChange("noOfLoads", v)} placeholder="0" type="number" error={errors?.noOfLoads} />
+                        <LabeledInput label="Rate (Rs.)" value={row.rate} onChange={(v) => onChange("rate", v)} placeholder="0" type="number" error={errors?.rate} />
+                        <LabeledInput label="Discount" value={row.discount} onChange={(v) => onChange("discount", v)} placeholder="0" type="number" />
+                    </div>
+                    <h2 className="form-section-title">GST Rates:</h2>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                        <LabeledInput label="CGST Rate (%)" value={row.cgstRate} onChange={(v) => onChange("cgstRate", v)} placeholder="e.g. 9" type="number" error={errors?.cgstRate} />
+                        <LabeledInput label="SGST Rate (%)" value={row.sgstRate} onChange={(v) => onChange("sgstRate", v)} placeholder="e.g. 9" type="number" error={errors?.sgstRate} />
+                    </div>
+                </>
+            ) : (
+                // ── Standard template fields ───────────────────────────────
+                <>
+                    <div style={{ marginBottom: 10 }}>
+                        <LabeledInput label="Description" value={row.description} onChange={(v) => onChange("description", v)} error={errors?.description} />
+                    </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-                <LabeledInput label="Lr No:" value={row.lrNo} onChange={(v) => onChange("lrNo", v)} placeholder="e.g. 2876 / 13.06.2025" />
-                <LabeledInput label="Doc No:" value={row.docNo} onChange={(v) => onChange("docNo", v)} placeholder="e.g. 74861410" />
-                <LabeledInput label="Shipment No:" value={row.shipmentNo} onChange={(v) => onChange("shipmentNo", v)} placeholder="e.g. 6100197528" />
-                <LabeledInput label="Others:" value={row.others} onChange={(v) => onChange("others", v)} placeholder="e.g. By 40 FT Trailers — Details Attached" />
-            </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                        <LabeledInput label="Lr No:" value={row.lrNo} onChange={(v) => onChange("lrNo", v)} placeholder="e.g. 2876 / 13.06.2025" />
+                        <LabeledInput label="Doc No:" value={row.docNo} onChange={(v) => onChange("docNo", v)} placeholder="e.g. 74861410" />
+                        <LabeledInput label="Shipment No:" value={row.shipmentNo} onChange={(v) => onChange("shipmentNo", v)} placeholder="e.g. 6100197528" />
+                        <LabeledInput label="Others:" value={row.others} onChange={(v) => onChange("others", v)} placeholder="e.g. By 40 FT Trailers — Details Attached" />
+                    </div>
 
-            <h2 className="form-section-title">Other columns:</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-                <LabeledInput label="Weight:" value={row.weight} onChange={(v) => onChange("weight", v)} placeholder="e.g. 20" error={errors?.weight} />
-                <LabeledInput label="No. of Trailers:" value={row.trailers} onChange={(v) => onChange("trailers", v)} placeholder="0" type="number" error={errors?.trailers} />
-                <LabeledInput label="Rate:" value={row.rate} onChange={(v) => onChange("rate", v)} placeholder="0" type="number" error={errors?.rate} />
-                <LabeledInput label="Amount (Rs.):" value={row.amount} onChange={(v) => onChange("amount", v)} placeholder="0" type="number" error={errors?.amount} />
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-                {/* <LabeledInput label="From" value={row.fromAddress} onChange={(v) => onChange("fromAddress", v)} placeholder="e.g. ZIRCON MT PLOT (14.04.25)" /> */}
-                {/* <LabeledInput label="To" value={row.toAddress} onChange={(v) => onChange("toAddress", v)} placeholder="e.g. KATTUPALLI PORT" /> */}
-
-                {/* <LabeledInput label="Trailer No:" value={row.trailerNo} onChange={(v) => onChange("trailerNo", v)} placeholder="e.g. KATTUPALLI PORT (16.04.25)" /> */}
-                <LabeledInput label="Invoice No:" value={row.invoiceNo} onChange={(v) => onChange("invoiceNo", v)} placeholder="e.g. 74817294" />
-                {/* <div>
-                    <label style={{ display: "block", fontSize: 10, fontWeight: 700, color: "#7c8db0", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                        Container Size
-                    </label>
-                    <select
-                        value={row.containerSize}
-                        onChange={(e) => onChange("containerSize", e.target.value)}
-                        style={{ width: "100%", border: "1.5px solid #e0e8f5", borderRadius: 7, padding: "6px 10px", fontSize: 13, background: "#fff", color: "#1a2340" }}
-                    >
-                        {CONTAINER_SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                </div> */}
-                {/* <div className="from-to-div">
-                    <select id={`from-to-select-${row.id}`}
-                        style={{ display: "block", fontSize: 10, fontWeight: 700, color: "#7c8db0", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.06em" }}
-                        name={`from-to-select-${row.id}`} className="from-to-select" value={row.fromToId} onChange={(e) => onChange("fromToId", parseInt(e.target.value))}>
-                        {address?.map((a) => (
-                            <option key={a.id} value={a.id}>
-                                From: {a.from} To: {a.to}
-                            </option>
-                        ))}
-                    </select>
-                    <button className="from-to-button" onClick={() => onChange("fromToId", 0)}>Add Address</button> */}
-                {/* </div> */}
-            </div>
-            <h2 className="form-section-title">Addon Rows:</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10 }}>
-                <LabeledInput label="prorate:" value={row.prorate} onChange={(v) => onChange("prorate", v)} placeholder="0" type="number" error={errors?.prorate} />
-                <LabeledInput label="sgst:" value={row.sgst} onChange={(v) => onChange("sgst", v)} placeholder="0" type="number" error={errors?.sgst} />
-                <LabeledInput label="cgst:" value={row.cgst} onChange={(v) => onChange("cgst", v)} placeholder="0" type="number" error={errors?.cgst} />
-                <LabeledInput label="loading charges:" value={row.loadingCharge} onChange={(v) => onChange("loadingCharge", v)} placeholder="0" type="number" error={errors?.loadingCharge} />
-            </div>
-
+                    <h2 className="form-section-title">Other columns:</h2>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                        <LabeledInput label="Weight:" value={row.weight} onChange={(v) => onChange("weight", v)} placeholder="e.g. 20" error={errors?.weight} />
+                        <LabeledInput label="No. of Trailers:" value={row.trailers} onChange={(v) => onChange("trailers", v)} placeholder="0" type="number" error={errors?.trailers} />
+                        <LabeledInput label="Rate:" value={row.rate} onChange={(v) => onChange("rate", v)} placeholder="0" type="number" error={errors?.rate} />
+                        <LabeledInput label="Amount (Rs.):" value={row.amount} onChange={(v) => onChange("amount", v)} placeholder="0" type="number" error={errors?.amount} />
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                        <LabeledInput label="Invoice No:" value={row.invoiceNo} onChange={(v) => onChange("invoiceNo", v)} placeholder="e.g. 74817294" />
+                    </div>
+                    <h2 className="form-section-title">Addon Rows:</h2>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10 }}>
+                        <LabeledInput label="prorate:" value={row.prorate} onChange={(v) => onChange("prorate", v)} placeholder="0" type="number" error={errors?.prorate} />
+                        <LabeledInput label="sgst:" value={row.sgst} onChange={(v) => onChange("sgst", v)} placeholder="0" type="number" error={errors?.sgst} />
+                        <LabeledInput label="cgst:" value={row.cgst} onChange={(v) => onChange("cgst", v)} placeholder="0" type="number" error={errors?.cgst} />
+                        <LabeledInput label="loading charges:" value={row.loadingCharge} onChange={(v) => onChange("loadingCharge", v)} placeholder="0" type="number" error={errors?.loadingCharge} />
+                    </div>
+                </>
+            )}
         </div>
     );
 }
@@ -246,20 +255,6 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ date, billNo, ro
 
     return (
         <div ref={previewRef} style={{ background: "#fff", borderRadius: 14, boxShadow: "0 2px 16px rgba(30,50,100,0.07)", overflow: "hidden", fontFamily: "Arial, sans-serif", fontSize: 12, color: "#222" }}>
-            {/* Header */}
-            {/* <div style={{ padding: "12px 16px", borderBottom: "1px solid #ccc", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div>
-                    <div style={{ fontSize: 20, fontWeight: "bold" }}>JAYALAKSHMI ROADLINES</div>
-                    <div style={{ fontSize: 11, color: "#444", marginTop: 2 }}>FLEET OWNERS &amp; CONTAINER MOVERS</div>
-                    <div style={{ fontSize: 11, color: "#444", marginTop: 2 }}>No.12/18, Thiruvalluvar Street, IInd Floor, Balakrishna Nagar, Thiruvottiyur, Chennai-600 019.</div>
-                    <div style={{ fontSize: 11, color: "#444", marginTop: 2 }}>Email: jayalakshmiroadlines.chennai@gmail.com</div>
-                </div>
-                <div style={{ fontSize: 11, color: "#555", textAlign: "right" }}>
-                    GST No: 33AOPPM9326Q2Z1<br />Cell: 9841819012<br />Cell: 8939724222
-                </div>
-            </div> */}
-
-            {/* To + Ref */}
             <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 16px", borderBottom: "1px solid #ccc" }}>
                 <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: "bold", fontSize: 12 }}>AVB CARGO SERVICES</div>
@@ -282,7 +277,6 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ date, billNo, ro
                 </div>
             </div>
 
-            {/* Table */}
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                     <tr>
@@ -339,7 +333,6 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ date, billNo, ro
                 </tbody>
             </table>
 
-            {/* Footer */}
             <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 16px", borderTop: "1px solid #ccc" }}>
                 <div style={{ fontSize: 11 }}>
                     <strong>Bank Details</strong><br />
@@ -360,15 +353,29 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ date, billNo, ro
 
 // ── Main Component ─────────────────────────────────────────────────────────
 export default function CreateInvoice() {
-    // const [date, setDate] = useState<string>("16/04/2025");
-    // const [billNo, setBillNo] = useState<string>("17");
     const navigate = useNavigate();
     const [rows, setRows] = useState<InvoiceRow[]>([defaultRow()]);
-    // const [activeTab, setActiveTab] = useState<"form" | "preview">("form");
-    // const previewRef = useRef<HTMLDivElement>(null);
     const [selectedFirm, setSelectedFirm] = useState("2");
     const [transportFirm, setTransportFirm] = useState<TransportFirm[]>([{ id: "1", name: "Jayalakshmi" }, { id: "2", name: "Sreeji" }])
     const [headerDetails, setheaderDetails] = useState<HeaderDetails>(headerDetailsValue)
+    const [driverList, setDriverList] = useState<Drivers[]>([]);
+    const [trailerList, setTrailerList] = useState<Trailers[]>([]);
+    const [client, setClient] = useState<number>(1);
+    const [driver, setDriver] = useState<number>(1);
+    const [trailer, setTrailer] = useState<number>(1);
+    const [clientList, setClientList] = useState<Clients[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [addressModalOpen, setAddressModalOpen] = useState(false);
+    const [from, setFrom] = useState("");
+    const [to, setTo] = useState("");
+    const [address, setAddress] = useState<{ id: number, from: string, to: string, clientId: number, created_at: string, updated_at: string }[]>([]);
+    const [clientForAddress, setClientForAddress] = useState<number>(1);
+    const [selectedAddess, setSelectedAddress] = useState<number>(0);
+    const [errors, setErrors] = useState<ValidationErrors>({});
+
+    // Derived: is the currently selected client a Prabha client?
+    const isPrabha = PRABHA_CLIENT_IDS.includes(client);
+
     const updateRow = (id: number, field: keyof InvoiceRow, value: string | number): void => {
         console.log("Updating row", id, field, value);
         if (field === "fromToId") {
@@ -384,20 +391,6 @@ export default function CreateInvoice() {
         }
         setRows((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
     };
-    const [driverList, setDriverList] = useState<Drivers[]>([]);
-    const [trailerList, setTrailerList] = useState<Trailers[]>([]);
-    const [client, setClient] = useState<number>(1);
-    const [driver, setDriver] = useState<number>(1);
-    const [trailer, setTrailer] = useState<number>(1);
-    const [clientList, setClientList] = useState<Clients[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [addressModalOpen, setAddressModalOpen] = useState(false);
-    const [from, setFrom] = useState("");
-    const [to, setTo] = useState("");
-    const [address, setAddress] = useState<{ id: number, from: string, to: string, clientId: number, created_at: string, updated_at: string }[]>([]);
-    const [clientForAddress, setClientForAddress] = useState<number>(1);
-    const [selectedAddess, setSelectedAddress] = useState<number>(0);
-    const [errors, setErrors] = useState<ValidationErrors>({});
 
     useEffect(() => {
         fetch(`${import.meta.env.VITE_APP_API_URL}/api/drivers/`).then(res => res.json()).then(res => setDriverList(res.data)).catch(err => console.error(err));
@@ -421,9 +414,7 @@ export default function CreateInvoice() {
         try {
             await fetch(`${import.meta.env.VITE_APP_API_URL}/api/addresses/create`, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ from, to, clientId: clientForAddress })
             });
         } finally {
@@ -441,16 +432,6 @@ export default function CreateInvoice() {
     }
 
     const handlePrint = async (): Promise<void> => {
-        //     if (!previewRef.current) return;
-        //     const content = previewRef.current.innerHTML;
-        //     const win = window.open("", "_blank");
-        //     if (!win) return;
-        //     win.document.write(`<!DOCTYPE html><html><head><title>AVB Invoice</title><style>
-        //   * { box-sizing: border-box; margin: 0; padding: 0; }
-        //   body { font-family: Arial, sans-serif; font-size: 12px; color: #222; padding: 20px; }
-        // </style></head><body>${content}</body></html>`);
-        //     win.document.close();
-        //     win.print();
         const { isValid, errors: validationErrors } = validateInvoiceForm({
             selectedFirm, client, driver, trailer, selectedAddess, headerDetails, rows,
         });
@@ -465,12 +446,25 @@ export default function CreateInvoice() {
         setLoading(true);
 
         try {
+            // templateId: 2 for Prabha clients, 1 for standard
+            const templateId = isPrabha ? 2 : 1;
+
             const response = await fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/`, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json", // This is the missing piece
-                },
-                body: JSON.stringify({ invoiceRows: rows, invoices: { createdBy: localStorage.getItem("userId") || 1, templateId: 1, transportFirmId: 1, driverId: driver, trailerId: trailer, clientId: client, ...headerDetails, addressId: selectedAddess } })
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    invoiceRows: rows,
+                    invoices: {
+                        createdBy: localStorage.getItem("userId") || 1,
+                        templateId,
+                        transportFirmId: 1,
+                        driverId: driver,
+                        trailerId: trailer,
+                        clientId: client,
+                        ...headerDetails,
+                        addressId: selectedAddess,
+                    }
+                })
             });
             if (response.status === 201) {
                 console.log("success", response);
@@ -500,20 +494,10 @@ export default function CreateInvoice() {
                         <p className="topbar-subtitle">Sreeji · Export Movement</p>
                     </div>
                     <div className="topbar-actions">
-                        <button
-                            // onClick={() => setActiveTab(activeTab === "form" ? "preview" : "form")}
-                            onClick={listInvoice}
-                            className="btn btn-outline"
-                        >
-                            {/* {activeTab === "form" ? "👁 Preview Only" : "✏️ Edit"} */}
+                        <button onClick={listInvoice} className="btn btn-outline">
                             Invoice List
                         </button>
-                        <button
-                            onClick={handlePrint}
-                            className="btn btn-primary"
-                            disabled={loading}
-                        >
-                            {/* 🖨 Print / Save */}
+                        <button onClick={handlePrint} className="btn btn-primary" disabled={loading}>
                             {loading ? <Spinner /> : "Create"}
                         </button>
                     </div>
@@ -521,8 +505,6 @@ export default function CreateInvoice() {
 
                 {/* Layout */}
                 <div>
-                    {/* Form Panel */}
-                    {/* {activeTab === "form" && ( */}
                     <div style={{ background: "#fff", borderRadius: 14, padding: 24, boxShadow: "0 2px 16px rgba(30,50,100,0.07)" }}>
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: "20px" }}>
                             <div>
@@ -546,6 +528,12 @@ export default function CreateInvoice() {
                                     {clientList ? clientList.map((data) => <option key={`${data.id}+${data.name}`} value={data.id}>{data.name}</option>) : ""}
                                 </select>
                                 {errors.client ? <span style={{ display: "block", fontSize: 11, color: "#dc2626", marginTop: 4 }}>{errors.client}</span> : null}
+                                {/* Badge shown when a Prabha client is selected */}
+                                {isPrabha && (
+                                    <span style={{ display: "inline-block", marginTop: 6, fontSize: 11, fontWeight: 700, background: "#eff6ff", color: "#2563eb", border: "1px solid #bfdbfe", borderRadius: 5, padding: "2px 8px" }}>
+                                        Prabha Template
+                                    </span>
+                                )}
                             </div>
                         </div>
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: "20px" }}>
@@ -599,21 +587,18 @@ export default function CreateInvoice() {
                         </div>
                         {selectedFirm === "2" ? <h2 className="form-section-title">Enter Header Details:</h2> : ""}
                         {selectedFirm === "2" ? <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 24 }}>
-                            {/* <LabeledInput label="SAC" value={headerDetails.sac} onChange={(value) => { setheaderDetails({ ...headerDetails, sac: value }) }} placeholder="eg:1a2b3c4d" /> */}
-                            {/*  */}
-
-                            {/* <LabeledInput label="Vendor Code" value={headerDetails.vendorCode} onChange={(value) => { setheaderDetails({ ...headerDetails, vendorCode: value }) }} placeholder="e.g. 17" /> */}
                             <LabeledInput label="PAN" value={headerDetails.pan} onChange={(value) => { setheaderDetails({ ...headerDetails, pan: value }) }} placeholder="e.g. 17" error={errors.headerDetails?.pan} />
                             <LabeledInput label="Bill No." value={headerDetails.billNo} onChange={(value) => { setheaderDetails({ ...headerDetails, billNo: value }) }} placeholder="e.g. 17" error={errors.headerDetails?.billNo} />
-
                         </div> : ""}
                         <LabeledInput label="Date" value={headerDetails.date} onChange={(value) => { setheaderDetails({ ...headerDetails, date: value }) }} placeholder="DD-MM-YYYY" error={errors.headerDetails?.date} maxLength={10} />
                         <LabeledInput label="Purchase Order No." value={headerDetails.pono} onChange={(value) => { setheaderDetails({ ...headerDetails, pono: value }) }} placeholder="e.g. 17" error={errors.headerDetails?.pono} type="number" />
                         <LabeledInput label="E-way Bill No." value={headerDetails.ewayBillNo} onChange={(value) => { setheaderDetails({ ...headerDetails, ewayBillNo: value }) }} placeholder="e.g. 17" error={errors.headerDetails?.ewayBillNo} type="number" maxLength={12} />
-                        <div className="gstComp">
-                            <h5>Is GST note reqired?:</h5><input type="checkbox" />
-                        </div>
-                        <span style={{ color: "black", fontWeight: 200, marginBottom: "20px" }}>(note looks: "GST is Payable under Reverse Charge Mechanism")</span>
+                        {!isPrabha && (
+                            <div className="gstComp">
+                                <h5>Is GST note required?:</h5><input type="checkbox" />
+                                <span style={{ color: "black", fontWeight: 200, marginBottom: "20px" }}>(note looks: "GST is Payable under Reverse Charge Mechanism")</span>
+                            </div>
+                        )}
 
                         <h2 style={{ marginTop: 20, fontSize: 14, fontWeight: 700, color: "#1a2340", marginBottom: 14, borderBottom: "2px solid #e8ecf5", paddingBottom: 10 }}>
                             Line Items
@@ -628,16 +613,19 @@ export default function CreateInvoice() {
                                 onChange={(field, value) => updateRow(row.id, field, value)}
                                 onRemove={() => removeRow(row.id)}
                                 errors={errors.rows?.[row.id]}
-                            // address={address}
+                                isPrabha={isPrabha}
                             />
                         ))}
 
-                        <button
-                            onClick={addRow}
-                            style={{ width: "100%", padding: 10, borderRadius: 8, border: "2px dashed #b8c8ee", background: "transparent", color: "#2563eb", fontSize: 13, fontWeight: 600, cursor: "pointer", marginTop: 4 }}
-                        >
-                            + Add Row
-                        </button>
+                        {/* Prabha is always single row — hide Add Row button */}
+                        {!isPrabha && (
+                            <button
+                                onClick={addRow}
+                                style={{ width: "100%", padding: 10, borderRadius: 8, border: "2px dashed #b8c8ee", background: "transparent", color: "#2563eb", fontSize: 13, fontWeight: 600, cursor: "pointer", marginTop: 4 }}
+                            >
+                                + Add Row
+                            </button>
+                        )}
                     </div>
                     {addressModalOpen && (
                         <AddAddressModal
@@ -652,16 +640,6 @@ export default function CreateInvoice() {
                             clientForAddress={clientForAddress}
                         />
                     )}
-                    {/* )} */}
-
-                    {/* Preview Panel */}
-                    {/* <InvoicePreview
-                        date={date}
-                        billNo={billNo}
-                        rows={rows}
-                        totalAmount={totalAmount}
-                        previewRef={previewRef}
-                    /> */}
                 </div>
             </div>
         </div>

@@ -4,6 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { EditModal, ViewModal } from "../../components/invoices";
 import { IconChevLeft, IconChevRight, IconEdit, IconEye, IconFilter, IconPrint, IconSearch, IconX } from "../../assets/Icons.tsx";
 import Spinner from "../../components/spinner.tsx";
+import { ROUTES } from "../../utils/routes.ts";
+import Dropdown from "../../components/dropdown.tsx";
+
+const screenlist = [{ route: ROUTES.driverList, title: 'Driver List' }, { route: ROUTES.trailerList, title: 'Trailer List' }]
 // const updateInvoice = (id: number, data: Partial<Invoice>) =>
 //   apiFetch<Invoice>(`${import.meta.env.VITE_APP_API_URL}/${id}`, { method: "PUT", body: JSON.stringify(data) });
 
@@ -18,6 +22,7 @@ const InvoiceListComponent: React.FC = () => {
   const [totalPages, setTotalPages] = useState(0);
   const [page, setPage] = useState(1);
   const [limit] = useState(LIMIT);
+  const [selectedClientId, setSelectedClientId] = useState<number | undefined>(undefined);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -36,7 +41,9 @@ const InvoiceListComponent: React.FC = () => {
   const toastId = React.useRef(0);
   // state
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [screenDropdown, setScreenDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const screenDropdownRef = useRef<HTMLDivElement>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const isAllSelected = invoiceList.length > 0 && invoiceList.every(inv => selectedIds.has(inv.id));
   const isIndeterminate = invoiceList.some(inv => selectedIds.has(inv.id)) && !isAllSelected;
@@ -57,12 +64,20 @@ const InvoiceListComponent: React.FC = () => {
     }
   };
 
-  const handleSelectRow = (id: number) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
+  const handleSelectRow = (id: number, client: number | undefined) => {
+    if (client === selectedClientId || selectedClientId === null) {
+      setSelectedIds(prev => {
+        const next = new Set(prev);
+        next.has(id) ? next.delete(id) : next.add(id);
+        return next;
+      });
+      const next = new Set(selectedIds);
+      (next.has(id) && next.size === 1) ? setSelectedClientId(undefined) : setSelectedClientId(client);
+    }
+    else {
+      console.log("Different client cant be selected");
+    }
+
   };
 
   // close on outside click
@@ -76,7 +91,7 @@ const InvoiceListComponent: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleGenerate = (id: number | "multiple") => {
+  const handleGenerate = (id: number | "multiple", clientId?: number) => {
     if (printLoad) return;
     setPrintLoad(true);
     let user = localStorage.getItem("user");
@@ -90,7 +105,7 @@ const InvoiceListComponent: React.FC = () => {
         return;
       }
       console.log("Generating multiple invoices for IDs:", Array.from(selectedIds), selectedIds);
-      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/generate`, { method: "POST", body: JSON.stringify({ invoiceIds: Array.from(selectedIds), createdBy: (user as any)?.id }), headers: { "Content-Type": "application/json" } }).then(res => res.blob()).then(blob => {
+      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/generate`, { method: "POST", body: JSON.stringify({ invoiceIds: Array.from(selectedIds), createdBy: (user as any)?.id, clientId: selectedClientId }), headers: { "Content-Type": "application/json" } }).then(res => res.blob()).then(blob => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -103,10 +118,11 @@ const InvoiceListComponent: React.FC = () => {
       return;
     }
     else {
+      console.log("triggered", selectedClientId)
       fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/generate/${id}`,
         {
           method: "POST",
-          body: JSON.stringify({ invoiceIds: Array.from(selectedIds), createdBy: (user as any)?.id }),
+          body: JSON.stringify({ invoiceIds: Array.from(selectedIds), createdBy: (user as any)?.id, clientId: clientId || selectedClientId }),
           headers: { "Content-Type": "application/json" }
         }).then(res => res.blob()).then(blob => {
           const url = window.URL.createObjectURL(blob);
@@ -236,6 +252,13 @@ const InvoiceListComponent: React.FC = () => {
               {printLoad ? <Spinner /> : "Generate Invoice"}
             </button>
           </div>
+          {/* <div>
+            <button className="il-btn il-btn-primary" onClick={() => navigate(ROUTES.trailerList)}>
+              Trailer
+            </button>
+          </div> */}
+          <Dropdown titleType="List" navigate={navigate} dropdownRef={screenDropdownRef} list={screenlist} setDropdownOpen={setScreenDropdown} dropdownOpen={screenDropdown} />
+
           {/* // replace your button with this */}
           <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
             <button
@@ -273,6 +296,14 @@ const InvoiceListComponent: React.FC = () => {
                   onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
                 >
                   Create User
+                </div>
+                <div
+                  onClick={() => { navigate('/create-trailer'); setDropdownOpen(false); }}
+                  style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: 'black' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = '#3b81fa')}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
+                >
+                  Create Trailer
                 </div>
               </div>
             )}
@@ -417,7 +448,7 @@ const InvoiceListComponent: React.FC = () => {
                         <div className="il-actions">
                           <button className="il-btn-icon" title="View" onClick={() => setViewInvoice(inv)}><IconEye /></button>
                           <button className="il-btn-icon" title="Edit" onClick={() => setEditInvoice(inv)}><IconEdit /></button>
-                          <button disabled={printLoad} className="il-btn-icon" title="Print" onClick={() => handleGenerate(inv.id)}>
+                          <button disabled={printLoad} className="il-btn-icon" title="Print" onClick={() => handleGenerate(inv.id, inv.clientId)}>
                             {<IconPrint />}
                           </button>
                         </div>
@@ -426,7 +457,7 @@ const InvoiceListComponent: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={selectedIds.has(inv.id)}
-                          onChange={() => handleSelectRow(inv.id)}
+                          onChange={() => handleSelectRow(inv.id, inv.clientId)}
                         />
                       </td>
                     </tr>

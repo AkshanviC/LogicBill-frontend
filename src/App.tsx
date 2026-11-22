@@ -10,6 +10,10 @@ import { ToastContainer } from 'react-toastify';
 import CreateUser from './pages/signup/signup';
 import AuthScreens from './pages/signin/login';
 import ProtectedRoute from './protectedRoutes';
+import CreateTrailer from './pages/trailer/create';
+import TrailerListComponent from './pages/trailer/list';
+import CreateDriver from './pages/driver/create';
+import DriverListComponent from './pages/driver/list';
 
 function App() {
   // const [count, setCount] = useState(0)
@@ -33,6 +37,22 @@ function App() {
     {
       path: "/",
       element: <AuthScreens />
+    },
+    {
+      path: "/create-trailer",
+      element: <CreateTrailer />
+    },
+    {
+      path: "/list-trailer",
+      element: <TrailerListComponent />
+    },
+    {
+      path: "/create-driver",
+      element: <CreateDriver />
+    },
+    {
+      path: "/list-driver",
+      element: <DriverListComponent />
     }
   ])
   return (

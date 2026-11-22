@@ -28,6 +28,10 @@ export interface RowErrors {
   loadingCharge?: string;
   cgst?: string;
   sgst?: string;
+  productDescription?: any;
+  noOfLoads?: string;
+  cgstRate?: string;
+  sgstRate?: string;
 }
 
 export interface ValidationErrors {
