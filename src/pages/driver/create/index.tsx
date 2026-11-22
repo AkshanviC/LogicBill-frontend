@@ -34,7 +34,7 @@ const REQUIRE_TRANSPORT_FIRM = true;
 
 // Adjust to match where your routers are mounted
 const DRIVERS_PATH = "/api/drivers";
-const TRANSPORT_FIRMS_PATH = "/api/transportfirm";
+const TRANSPORT_FIRMS_PATH = "/api/transport-firms";
 
 // Same rule as the backend: optional +, then 7-20 digits, spaces, - ( ) or .
 const PHONE_REGEX = /^\+?[0-9\s\-().]{7,20}$/;

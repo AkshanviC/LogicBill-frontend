@@ -36,7 +36,7 @@ interface DriverListResponse {
 // Adjust to match your router / API mounts
 
 const DRIVERS_API = "/api/drivers";
-const TRANSPORT_FIRMS_API = "/api/transportfirm";
+const TRANSPORT_FIRMS_API = "/api/transport-firms";
 
 const LIMIT = 10;
 

@@ -36,7 +36,7 @@ interface TrailerListResponse {
 // Adjust to match your router / API mounts
 
 const TRAILERS_API = "/api/trailers";
-const TRANSPORT_FIRMS_API = "/api/transportfirm";
+const TRANSPORT_FIRMS_API = "/api/transport-firms";
 
 const LIMIT = 10;
 
