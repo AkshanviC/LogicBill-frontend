@@ -448,14 +448,14 @@ export default function CreateInvoice() {
         try {
             // templateId: 2 for Prabha clients, 1 for standard
             const templateId = isPrabha ? 2 : 1;
-
+            const storedUser = JSON.parse(localStorage.getItem("user") || "null");
             const response = await fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     invoiceRows: rows,
                     invoices: {
-                        createdBy: localStorage.getItem("userId") || 1,
+                        createdBy: storedUser || 1,
                         templateId,
                         transportFirmId: 1,
                         driverId: driver,

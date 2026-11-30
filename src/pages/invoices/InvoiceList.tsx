@@ -177,16 +177,10 @@ const InvoiceListComponent: React.FC = () => {
       if (filters.driverId) params.set("driverId", filters.driverId);
       if (filters.trailerId) params.set("trailerId", filters.trailerId);
       if (filters.clientId) params.set("clientId", filters.clientId);
-      if (filterDate.from) params.set("dateFrom", filterDate.from);
-      if (filterDate.to) params.set("dateTo", filterDate.to);
+      if (filterDate.from) params.set("from", filterDate.from);
+      if (filterDate.to) params.set("to", filterDate.to);
       if (filters.addressId) params.set("addressId", filters.addressId);
-      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/getInvoice??${params.toString()}`).then(res => res.json()).then(res => { setInvoiceList(res.data); setTotal(res.total); setTotalPages(res.totalPages) }).catch(err => console.log(err));
-      // Replace with: fetchInvoices(page, LIMIT, filters).then(res => { ... })
-
-      // const res = mockFetchInvoices(invoiceList, page, LIMIT, debouncedSearch, filters);
-      // setInvoices(res.data);
-      // setInvoiceList(res.data)
-      ;
+      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/getInvoice?${params.toString()}`).then(res => res.json()).then(res => { setInvoiceList(res.data); setTotal(res.total); setTotalPages(res.totalPages) }).catch(err => console.log(err));
     } catch (e) {
       setError((e as Error).message);
     } finally {
