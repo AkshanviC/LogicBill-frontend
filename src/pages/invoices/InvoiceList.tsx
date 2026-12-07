@@ -6,8 +6,9 @@ import { IconChevLeft, IconChevRight, IconEdit, IconEye, IconFilter, IconPrint, 
 import Spinner from "../../components/spinner.tsx";
 import { ROUTES } from "../../utils/routes.ts";
 import Dropdown from "../../components/dropdown.tsx";
-
-const screenlist = [{ route: ROUTES.driverList, title: 'Driver List' }, { route: ROUTES.trailerList, title: 'Trailer List' }]
+import { getUser } from "../../utils/api";
+const isAdmin = getUser()?.role === 1;
+const screenlist = [{ route: ROUTES.driverList, title: 'Driver List' }, { route: ROUTES.trailerList, title: 'Trailer List' }, { route: ROUTES.addressList, title: 'Address List' }]
 // const updateInvoice = (id: number, data: Partial<Invoice>) =>
 //   apiFetch<Invoice>(`${import.meta.env.VITE_APP_API_URL}/${id}`, { method: "PUT", body: JSON.stringify(data) });
 
@@ -105,7 +106,10 @@ const InvoiceListComponent: React.FC = () => {
         return;
       }
       console.log("Generating multiple invoices for IDs:", Array.from(selectedIds), selectedIds);
-      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/generate`, { method: "POST", body: JSON.stringify({ invoiceIds: Array.from(selectedIds), createdBy: (user as any)?.id, clientId: selectedClientId }), headers: { "Content-Type": "application/json" } }).then(res => res.blob()).then(blob => {
+      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/generate`, { method: "POST", body: JSON.stringify({ invoiceIds: Array.from(selectedIds), createdBy: (user as any)?.id, clientId: selectedClientId }), headers: { "Content-Type": "application/json" }, credentials: "include"  }).then(async (res) => {
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Failed to generate PDF");
+        return res.blob();
+      }).then(blob => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -123,8 +127,12 @@ const InvoiceListComponent: React.FC = () => {
         {
           method: "POST",
           body: JSON.stringify({ invoiceIds: Array.from(selectedIds), createdBy: (user as any)?.id, clientId: clientId || selectedClientId }),
-          headers: { "Content-Type": "application/json" }
-        }).then(res => res.blob()).then(blob => {
+          headers: { "Content-Type": "application/json" },
+          credentials: "include"
+        }).then(async (res) => {
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Failed to generate PDF");
+          return res.blob();
+        }).then(blob => {
           const url = window.URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
@@ -161,10 +169,10 @@ const InvoiceListComponent: React.FC = () => {
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_APP_API_URL}/api/drivers/`).then(res => res.json()).then(res => setDriverList(res.data)).catch(err => console.error(err));
-    fetch(`${import.meta.env.VITE_APP_API_URL}/api/trailers/`).then(res => res.json()).then(res => setTrailerList(res.data)).catch(err => console.error(err));
-    fetch(`${import.meta.env.VITE_APP_API_URL}/api/clients/`).then(res => res.json()).then(res => setClientList(res.data)).catch(err => console.error(err));
-    fetch(`${import.meta.env.VITE_APP_API_URL}/api/addresses/all`).then(res => res.json()).then(res => setAddressList(res)).catch(err => console.error(err));
+    fetch(`${import.meta.env.VITE_APP_API_URL}/api/drivers/`,{credentials: "include"}).then(res => res.json()).then(res => setDriverList(res.data)).catch(err => console.error(err));
+    fetch(`${import.meta.env.VITE_APP_API_URL}/api/trailers/`,{credentials: "include"}).then(res => res.json()).then(res => setTrailerList(res.data)).catch(err => console.error(err));
+    fetch(`${import.meta.env.VITE_APP_API_URL}/api/clients/`,{credentials: "include"}).then(res => res.json()).then(res => setClientList(res.data)).catch(err => console.error(err));
+    fetch(`${import.meta.env.VITE_APP_API_URL}/api/addresses/all`,{credentials: "include"}).then(res => res.json()).then(res => setAddressList(res)).catch(err => console.error(err));
 
   }, []);
 
@@ -180,7 +188,7 @@ const InvoiceListComponent: React.FC = () => {
       if (filterDate.from) params.set("from", filterDate.from);
       if (filterDate.to) params.set("to", filterDate.to);
       if (filters.addressId) params.set("addressId", filters.addressId);
-      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/getInvoice?${params.toString()}`).then(res => res.json()).then(res => { setInvoiceList(res.data); setTotal(res.total); setTotalPages(res.totalPages) }).catch(err => console.log(err));
+      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/getInvoice?${params.toString()}`,{credentials: "include"}).then(res => res.json()).then(res => { setInvoiceList(res.data); setTotal(res.total); setTotalPages(res.totalPages) }).catch(err => console.log(err));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -283,14 +291,14 @@ const InvoiceListComponent: React.FC = () => {
                 >
                   Create Invoice
                 </div>
-                <div
+                {isAdmin ?? <div
                   onClick={() => { navigate('/create-user'); setDropdownOpen(false); }}
                   style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: 'black' }}
                   onMouseEnter={e => (e.currentTarget.style.background = '#3b81fa')}
                   onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
                 >
                   Create User
-                </div>
+                </div>}
                 <div
                   onClick={() => { navigate('/create-trailer'); setDropdownOpen(false); }}
                   style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: 'black' }}
@@ -298,6 +306,22 @@ const InvoiceListComponent: React.FC = () => {
                   onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
                 >
                   Create Trailer
+                </div>
+                <div
+                  onClick={() => { navigate('/create-driver'); setDropdownOpen(false); }}
+                  style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: 'black' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = '#3b81fa')}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
+                >
+                  Create Driver
+                </div>
+                <div
+                  onClick={() => { navigate(`${ROUTES.createAddress}`); setDropdownOpen(false); }}
+                  style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: 'black' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = '#3b81fa')}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
+                >
+                  Create Address
                 </div>
               </div>
             )}

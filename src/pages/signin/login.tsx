@@ -6,9 +6,6 @@ import { useNavigate } from "react-router-dom";
 type AuthMode = "signin" | "signup";
 
 
-
-const API_BASE = "http://localhost:3000/api/auth";
-
 export default function AuthScreens() {
     const [mode, setMode] = useState<AuthMode>("signin");
     const [loading, setLoading] = useState(false);
@@ -37,56 +34,19 @@ export default function AuthScreens() {
         setLoading(true);
         setError("");
         try {
-            const res = await fetch(`${import.meta.env.VITE_APP_API_URL}/api/auth/signin`, {
+            const res:any = await fetch(`${import.meta.env.VITE_APP_API_URL}/api/auth/signin`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: form.email, password: form.password }),
+                credentials: "include"
             });
             const data = await res.json();
-            console.log("Sign in response:", data);
+            console.log("Sign in response:", data, res?.cookie);
             if (!res.ok) throw new Error(data.message || "Sign in failed.");
             localStorage.setItem("token", data.token);
             localStorage.setItem("user", JSON.stringify(data.user));
             navigate("/invoiceList");
             // setSuccess(`Welcome back! Token: ${data.token?.slice(0, 20)}...`);
-        } catch (err) {
-            setError((err as ApiError).message);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleSignUp = async () => {
-        if (!form.name || !form.email || !form.mobile || !form.password) {
-            setError("All fields are required.");
-            return;
-        }
-        if (form.password !== form.confirmPassword) {
-            setError("Passwords do not match.");
-            return;
-        }
-        if (!/^\d{10}$/.test(form.mobile)) {
-            setError("Mobile must be a 10-digit number.");
-            return;
-        }
-        setLoading(true);
-        setError("");
-        try {
-            const res = await fetch(`${API_BASE}/signup`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    name: form.name,
-                    email: form.email,
-                    mobile: parseInt(form.mobile),
-                    password: form.password,
-                }),
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.message || "Sign up failed.");
-            setSuccess("Account created! You can now sign in.");
-            setMode("signin");
-            setForm({ name: "", email: "", mobile: "", password: "", confirmPassword: "", role: 2 });
         } catch (err) {
             setError((err as ApiError).message);
         } finally {
@@ -124,12 +84,6 @@ export default function AuthScreens() {
                     >
                         Sign In
                     </button>
-                    {/* <button
-                        style={{ ...styles.tab, ...(mode === "signup" ? styles.tabActive : {}) }}
-                        onClick={() => switchMode("signup")}
-                    >
-                        Sign Up
-                    </button> */}
                 </div>
 
                 {/* Heading */}
@@ -176,7 +130,7 @@ export default function AuthScreens() {
                 {/* Submit */}
                 <button
                     style={{ ...styles.submitBtn, ...(loading ? styles.submitBtnDisabled : {}) }}
-                    onClick={mode === "signin" ? handleSignIn : handleSignUp}
+                    onClick={handleSignIn}
                     disabled={loading}
                 >
                     {loading ? (
@@ -187,17 +141,6 @@ export default function AuthScreens() {
                         "Create Account"
                     )}
                 </button>
-
-                {/* Footer */}
-                <p style={styles.footer}>
-                    {mode === "signin" ? "Don't have an account? " : "Already have an account? "}
-                    <button
-                        style={styles.linkBtn}
-                        onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
-                    >
-                        {mode === "signin" ? "Sign up" : "Sign in"}
-                    </button>
-                </p>
             </div>
         </div>
     );

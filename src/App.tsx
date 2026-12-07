@@ -14,6 +14,10 @@ import CreateTrailer from './pages/trailer/create';
 import TrailerListComponent from './pages/trailer/list';
 import CreateDriver from './pages/driver/create';
 import DriverListComponent from './pages/driver/list';
+import CreateAddress from "./pages/address/create";
+import AddressList from "./pages/address/list";
+import { ROUTES } from './utils/routes';
+
 
 function App() {
   // const [count, setCount] = useState(0)
@@ -32,7 +36,7 @@ function App() {
     },
     {
       path: "/create-user",
-      element: <ProtectedRoute><CreateUser /></ProtectedRoute>
+      element: <ProtectedRoute adminOnly><CreateUser /></ProtectedRoute>
     },
     {
       path: "/",
@@ -40,20 +44,28 @@ function App() {
     },
     {
       path: "/create-trailer",
-      element: <CreateTrailer />
+      element: <ProtectedRoute><CreateTrailer /></ProtectedRoute>
     },
     {
       path: "/list-trailer",
-      element: <TrailerListComponent />
+      element: <ProtectedRoute><TrailerListComponent /></ProtectedRoute>
     },
     {
       path: "/create-driver",
-      element: <CreateDriver />
+      element: <ProtectedRoute><CreateDriver /></ProtectedRoute>
     },
     {
       path: "/list-driver",
-      element: <DriverListComponent />
-    }
+      element: <ProtectedRoute><DriverListComponent /></ProtectedRoute>
+    },
+    {
+      path:`${ROUTES.createAddress}`,
+      element:<ProtectedRoute><CreateAddress /></ProtectedRoute>
+    },
+    {
+      path:`${ROUTES.addressList}`,
+      element: <ProtectedRoute><AddressList /></ProtectedRoute>
+    },
   ])
   return (
     <>

@@ -6,4 +6,6 @@ export const ROUTES = {
   trailerList: "/list-trailer",
   createDriver: "/create-driver",
   driverList: "/list-driver",
+  createAddress: "/create-address",
+  addressList: "/list-address",
 };
