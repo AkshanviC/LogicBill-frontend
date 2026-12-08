@@ -10,6 +10,7 @@ import {
 } from "../../../components/listModals.tsx";
 import type { TransportFirm } from "../../../components/listModals.tsx";
 import { ROUTES } from "../../../utils/routes.ts";
+import { authFetch } from "../../../utils/api.ts";
 // Move these into your interfaces folder if you prefer (e.g. interfaces/driver.ts)
 interface ToastItem {
     id: number;
@@ -110,7 +111,7 @@ const DriverListComponent: React.FC = () => {
 
     // Load transport firms for the filter
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_APP_API_URL}${TRANSPORT_FIRMS_API}`)
+        authFetch(`${import.meta.env.VITE_APP_API_URL}${TRANSPORT_FIRMS_API}`)
             .then((res) => res.json())
             .then((res) => setFirms(Array.isArray(res) ? res : []))
             .catch((err) => console.error(err));
@@ -128,7 +129,7 @@ const DriverListComponent: React.FC = () => {
                 if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
                 if (transportFirmId) params.set("transportFirmId", transportFirmId);
 
-                const res = await fetch(`${import.meta.env.VITE_APP_API_URL}${DRIVERS_API}?${params.toString()}`);
+                const res = await authFetch(`${import.meta.env.VITE_APP_API_URL}${DRIVERS_API}?${params.toString()}`);
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.message || "Failed to load drivers.");
 

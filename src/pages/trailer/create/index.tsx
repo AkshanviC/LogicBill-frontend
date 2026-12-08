@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import styles from "../../signin/styles";
+import { authFetch } from "../../../utils/api";
 
 // Move these into your interfaces folder if you prefer (e.g. interfaces/trailer.ts)
 interface TrailerFormData {
@@ -64,7 +65,7 @@ export default function CreateTrailer() {
             setFirmsLoading(true);
             setFirmsError("");
             try {
-                const res = await fetch(`${import.meta.env.VITE_APP_API_URL}${TRANSPORT_FIRMS_PATH}`);
+                const res = await authFetch(`${import.meta.env.VITE_APP_API_URL}${TRANSPORT_FIRMS_PATH}`);
                 const data = await res.json();
                 if (!res.ok) throw new Error((data as ApiError).message || "Failed to load transport firms.");
                 if (!cancelled) setFirms(data as TransportFirm[]);
@@ -123,6 +124,7 @@ export default function CreateTrailer() {
             const res = await fetch(`${import.meta.env.VITE_APP_API_URL}${TRAILERS_PATH}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                credentials: "include",
                 body: JSON.stringify({ regNo, transportFirmIds: form.transportFirmIds }),
             });
             const data: Trailer | ApiError = await res.json();

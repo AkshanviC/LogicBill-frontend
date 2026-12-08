@@ -41,6 +41,7 @@ export default function CreateUser() {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: form.email, password: form.password }),
+                credentials: "include"
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || "Sign in failed.");
@@ -71,6 +72,7 @@ export default function CreateUser() {
             const res = await fetch(`${import.meta.env.VITE_APP_API_URL}/api/auth/signup`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                credentials: "include",
                 body: JSON.stringify({
                     name: form.name,
                     email: form.email,

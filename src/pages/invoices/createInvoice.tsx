@@ -7,6 +7,7 @@ import { AddAddressModal } from "../../components/invoices";
 import "./createInvoice/createInvoice.css"
 import { validateInvoiceForm, getFirstErrorMessage } from "../invoices/createInvoice/invoiceValidation";
 import type { ValidationErrors, RowErrors } from "../invoices/createInvoice/invoiceValidation.ts";
+import { authFetch } from "../../utils/api.ts";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 function toWords(num: number): string {
@@ -393,15 +394,15 @@ export default function CreateInvoice() {
     };
 
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_APP_API_URL}/api/drivers/`).then(res => res.json()).then(res => setDriverList(res.data)).catch(err => console.error(err));
-        fetch(`${import.meta.env.VITE_APP_API_URL}/api/trailers/`).then(res => res.json()).then(res => setTrailerList(res.data)).catch(err => console.error(err));
-        fetch(`${import.meta.env.VITE_APP_API_URL}/api/clients/`).then(res => res.json()).then(res => setClientList(res.data)).catch(err => console.error(err));
-        fetch(`${import.meta.env.VITE_APP_API_URL}/api/transport-firms/`).then(res => res.json()).then(res => { setTransportFirm(res); setSelectedFirm(res[0]?.id || ""); }).catch(err => console.error(err));
+        authFetch(`${import.meta.env.VITE_APP_API_URL}/api/drivers/`).then(res => res.json()).then(res => setDriverList(res.data)).catch(err => console.error(err));
+        authFetch(`${import.meta.env.VITE_APP_API_URL}/api/trailers/`).then(res => res.json()).then(res => setTrailerList(res.data)).catch(err => console.error(err));
+        authFetch(`${import.meta.env.VITE_APP_API_URL}/api/clients/`).then(res => res.json()).then(res => setClientList(res.data)).catch(err => console.error(err));
+        authFetch(`${import.meta.env.VITE_APP_API_URL}/api/transport-firms/`).then(res => res.json()).then(res => { setTransportFirm(res); setSelectedFirm(res[0]?.id || ""); }).catch(err => console.error(err));
     }, []);
 
     useEffect(() => {
         if (client) {
-            fetch(`${import.meta.env.VITE_APP_API_URL}/api/addresses/all?clientId=${client}`).then(res => res.json()).then(res => { setAddress(res); }).catch(err => console.error(err));
+            authFetch(`${import.meta.env.VITE_APP_API_URL}/api/addresses/all?clientId=${client}`).then(res => res.json()).then(res => { setAddress(res); }).catch(err => console.error(err));
         }
     }, [client]);
 
@@ -415,7 +416,8 @@ export default function CreateInvoice() {
             await fetch(`${import.meta.env.VITE_APP_API_URL}/api/addresses/create`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ from, to, clientId: clientForAddress })
+                body: JSON.stringify({ from, to, clientId: clientForAddress }),
+                credentials: "include"
             });
         } finally {
             setLoading(false);
@@ -452,6 +454,7 @@ export default function CreateInvoice() {
             const response = await fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                credentials:"include",
                 body: JSON.stringify({
                     invoiceRows: rows,
                     invoices: {

@@ -8,4 +8,6 @@ export const ROUTES = {
   driverList: "/list-driver",
   createAddress: "/create-address",
   addressList: "/list-address",
+  createClient: "/create-client",
+  clientList: "/list-client",
 };
