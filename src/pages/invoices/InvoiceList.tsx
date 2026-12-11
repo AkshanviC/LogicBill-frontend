@@ -323,6 +323,14 @@ const InvoiceListComponent: React.FC = () => {
                 >
                   Create Address
                 </div>
+                <div
+                  onClick={() => { navigate(`${ROUTES.createClient}`); setDropdownOpen(false); }}
+                  style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: 'black' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = '#3b81fa')}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
+                >
+                  Create Client
+                </div>
               </div>
             )}
           </div>

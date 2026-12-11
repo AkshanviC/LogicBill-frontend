@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import styles from "../../signin/styles";
 import { authFetch } from "../../../utils/api";
-
+import { Field } from "../../../components/field";
+import TransportFirmPicker from "../../../components/transportFirmPicker";
+import type { TransportFirm } from "./interface";
 // Move these into your interfaces folder if you prefer (e.g. interfaces/driver.ts)
 interface DriverFormData {
     name: string;
@@ -19,10 +21,7 @@ interface Driver {
     updatedAt?: string;
 }
 
-interface TransportFirm {
-    id: number;
-    name: string | null;
-}
+
 
 interface ApiError {
     message: string;
@@ -45,7 +44,7 @@ export default function CreateDriver() {
     const [error, setError] = useState<string>("");
     const [success, setSuccess] = useState<string>("");
     const [form, setForm] = useState<DriverFormData>(EMPTY_FORM);
-
+    const [search, setSearch] = useState("");
     const [firms, setFirms] = useState<TransportFirm[]>([]);
     const [firmsLoading, setFirmsLoading] = useState(true);
     const [firmsError, setFirmsError] = useState<string>("");
@@ -196,6 +195,7 @@ export default function CreateDriver() {
                             value={form.name}
                             onChange={handleChange}
                             placeholder="John Doe"
+                            styles={styles}
                         />
                         <Field
                             label="Phone Number"
@@ -204,6 +204,7 @@ export default function CreateDriver() {
                             value={form.phoneNumber}
                             onChange={handleChange}
                             placeholder="9876543210"
+                            styles={styles}
                         />
                         <TransportFirmPicker
                             firms={firms}
@@ -212,6 +213,9 @@ export default function CreateDriver() {
                             error={firmsError}
                             onToggle={toggleFirm}
                             onRetry={() => setReloadKey((key) => key + 1)}
+                            styles={styles}
+                            search={search}
+                            setSearch={setSearch}
                         />
                     </div>
 
@@ -229,135 +233,8 @@ export default function CreateDriver() {
     );
 }
 
-function Field({
-    label, name, type, value, onChange, placeholder,
-}: {
-    label: string;
-    name: string;
-    type: string;
-    value: string;
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    placeholder: string;
-}) {
-    return (
-        <div style={styles.fieldGroup}>
-            <label style={styles.label}>{label}</label>
-            <input
-                style={styles.input}
-                name={name}
-                type={type}
-                value={value}
-                onChange={onChange}
-                placeholder={placeholder}
-                autoComplete="off"
-            />
-        </div>
-    );
-}
 
-const pickerStyles = {
-    list: {
-        maxHeight: 180,
-        overflowY: "auto",
-        border: "1px solid #e5e7eb",
-        borderRadius: 8,
-        marginTop: 8,
-    } as React.CSSProperties,
-    row: {
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        padding: "8px 12px",
-        cursor: "pointer",
-        fontSize: 14,
-    } as React.CSSProperties,
-    hint: {
-        fontSize: 13,
-        color: "#6b7280",
-        marginTop: 8,
-    } as React.CSSProperties,
-    retryBtn: {
-        marginLeft: 8,
-        background: "none",
-        border: "none",
-        color: "#1a1a2e",
-        textDecoration: "underline",
-        cursor: "pointer",
-        fontSize: 13,
-        padding: 0,
-    } as React.CSSProperties,
-};
 
-function TransportFirmPicker({
-    firms, selectedIds, loading, error, onToggle, onRetry,
-}: {
-    firms: TransportFirm[];
-    selectedIds: number[];
-    loading: boolean;
-    error: string;
-    onToggle: (id: number) => void;
-    onRetry: () => void;
-}) {
-    const [search, setSearch] = useState("");
 
-    const visibleFirms = useMemo(() => {
-        const term = search.trim().toLowerCase();
-        return [...firms]
-            .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""))
-            .filter((firm) => !term || (firm.name ?? "").toLowerCase().includes(term));
-    }, [firms, search]);
 
-    return (
-        <div style={styles.fieldGroup}>
-            <label style={styles.label}>
-                Transport Firms{selectedIds.length > 0 ? ` (${selectedIds.length} selected)` : ""}
-            </label>
 
-            {loading && <div style={pickerStyles.hint}>Loading transport firms...</div>}
-
-            {!loading && error && (
-                <div style={pickerStyles.hint}>
-                    {error}
-                    <button type="button" style={pickerStyles.retryBtn} onClick={onRetry}>
-                        Retry
-                    </button>
-                </div>
-            )}
-
-            {!loading && !error && firms.length === 0 && (
-                <div style={pickerStyles.hint}>No transport firms found. Add a transport firm first.</div>
-            )}
-
-            {!loading && !error && firms.length > 0 && (
-                <>
-                    <input
-                        style={styles.input}
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search transport firms"
-                        autoComplete="off"
-                    />
-                    <div style={pickerStyles.list}>
-                        {visibleFirms.length === 0 ? (
-                            <div style={{ ...pickerStyles.row, color: "#6b7280", cursor: "default" }}>
-                                No matches
-                            </div>
-                        ) : (
-                            visibleFirms.map((firm) => (
-                                <label key={firm.id} style={pickerStyles.row}>
-                                    <input
-                                        type="checkbox"
-                                        checked={selectedIds.includes(firm.id)}
-                                        onChange={() => onToggle(firm.id)}
-                                    />
-                                    {firm.name || `Firm #${firm.id}`}
-                                </label>
-                            ))
-                        )}
-                    </div>
-                </>
-            )}
-        </div>
-    );
-}

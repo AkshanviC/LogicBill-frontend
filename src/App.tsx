@@ -17,6 +17,8 @@ import DriverListComponent from './pages/driver/list';
 import CreateAddress from "./pages/address/create";
 import AddressList from "./pages/address/list";
 import { ROUTES } from './utils/routes';
+import ClientList from './pages/client/list';
+import CreateClient from './pages/client/create';
 
 
 function App() {
@@ -65,6 +67,14 @@ function App() {
     {
       path:`${ROUTES.addressList}`,
       element: <ProtectedRoute><AddressList /></ProtectedRoute>
+    },
+    {
+      path:`${ROUTES.clientList}`,
+      element: <ProtectedRoute><ClientList /></ProtectedRoute>
+    },
+    {
+      path:`${ROUTES.createClient}`,
+      element: <ProtectedRoute><CreateClient /></ProtectedRoute>
     },
   ])
   return (
