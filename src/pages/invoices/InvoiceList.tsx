@@ -93,6 +93,11 @@ const InvoiceListComponent: React.FC = () => {
   }, []);
 
   const handleGenerate = (id: number | "multiple", clientId?: number) => {
+    if(!clientId && !filters.clientId){
+      console.log(filters,"filters")
+      addToast("Generate invoice for multiple clients are not possible", "error");
+      return
+    }
     if (printLoad) return;
     setPrintLoad(true);
     let user = localStorage.getItem("user");
