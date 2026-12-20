@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { authFetch, API_URL } from "../../../utils/api";
 import { ROUTES } from "../../../utils/routes";
-import { ConfirmDeleteModal, IconTrash, ModalShell, modalStyles  } from "../../../components/listModals";
+import { ConfirmDeleteModal, IconTrash, ModalShell, modalStyles } from "../../../components/listModals";
 
 interface AddressRow {
   id: number;
@@ -217,11 +217,15 @@ const AddressList = () => {
     <div className="il-root">
       <div className="il-header">
         <h1 className="il-title">Addresses</h1>
+        <div>
+          <button className="il-btn il-btn-primary" onClick={() => navigate(ROUTES.invoiceList)}>
+            Invoices
+          </button>
+        </div>
         <button className="il-btn il-btn-primary" onClick={() => navigate(ROUTES.createAddress)}>
           + Create Address
         </button>
       </div>
-
       <div className="il-search">
         <input
           className="il-search-input"
@@ -267,11 +271,11 @@ const AddressList = () => {
                   <td>{r.State || "—"}</td>
                   <td>{r.code || "—"}</td>
                   <td>
-  <button className="il-icon-btn" title="Edit" onClick={() => setEditing(r)}>✎</button>
-  <button className="il-icon-btn" title="Delete" onClick={() => setToDelete(r)}>
-    <IconTrash />
-  </button>
-</td>
+                    <button className="il-icon-btn" title="Edit" onClick={() => setEditing(r)}>✎</button>
+                    <button className="il-icon-btn" title="Delete" onClick={() => setToDelete(r)}>
+                      <IconTrash />
+                    </button>
+                  </td>
                   {/* <td>
                     <button className="il-icon-btn" title="Delete" onClick={() => setToDelete(r)}>
                       <IconTrash />
@@ -289,16 +293,16 @@ const AddressList = () => {
         <span>Page {current} of {totalPages} · {filtered.length} total</span>
         <button disabled={current >= totalPages} onClick={() => setPage(current + 1)}>Next ›</button>
       </div>
-{editing && (
-  <EditAddressModal
-    address={editing}
-    onClose={() => setEditing(null)}
-    onSaved={(updated) => {
-      setRows((rs) => rs.map((x) => (x.id === editing.id ? { ...x, ...updated } : x)));
-      setEditing(null);
-    }}
-  />
-)}
+      {editing && (
+        <EditAddressModal
+          address={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            setRows((rs) => rs.map((x) => (x.id === editing.id ? { ...x, ...updated } : x)));
+            setEditing(null);
+          }}
+        />
+      )}
       {toDelete && (
         <ConfirmDeleteModal
           title="Delete address"

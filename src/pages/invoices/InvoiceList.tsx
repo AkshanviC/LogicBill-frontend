@@ -93,8 +93,8 @@ const InvoiceListComponent: React.FC = () => {
   }, []);
 
   const handleGenerate = (id: number | "multiple", clientId?: number) => {
-    if(!clientId && !filters.clientId){
-      console.log(filters,"filters")
+    if (!clientId && !filters.clientId) {
+      console.log(filters, "filters")
       addToast("Generate invoice for multiple clients are not possible", "error");
       return
     }
@@ -111,7 +111,7 @@ const InvoiceListComponent: React.FC = () => {
         return;
       }
       console.log("Generating multiple invoices for IDs:", Array.from(selectedIds), selectedIds);
-      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/generate`, { method: "POST", body: JSON.stringify({ invoiceIds: Array.from(selectedIds), createdBy: (user as any)?.id, clientId: selectedClientId }), headers: { "Content-Type": "application/json" }, credentials: "include"  }).then(async (res) => {
+      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/generate`, { method: "POST", body: JSON.stringify({ invoiceIds: Array.from(selectedIds), createdBy: (user as any)?.id, clientId: selectedClientId }), headers: { "Content-Type": "application/json" }, credentials: "include" }).then(async (res) => {
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Failed to generate PDF");
         return res.blob();
       }).then(blob => {
@@ -174,10 +174,10 @@ const InvoiceListComponent: React.FC = () => {
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_APP_API_URL}/api/drivers/`,{credentials: "include"}).then(res => res.json()).then(res => setDriverList(res.data)).catch(err => console.error(err));
-    fetch(`${import.meta.env.VITE_APP_API_URL}/api/trailers/`,{credentials: "include"}).then(res => res.json()).then(res => setTrailerList(res.data)).catch(err => console.error(err));
-    fetch(`${import.meta.env.VITE_APP_API_URL}/api/clients/`,{credentials: "include"}).then(res => res.json()).then(res => setClientList(res.data)).catch(err => console.error(err));
-    fetch(`${import.meta.env.VITE_APP_API_URL}/api/addresses/all`,{credentials: "include"}).then(res => res.json()).then(res => setAddressList(res)).catch(err => console.error(err));
+    fetch(`${import.meta.env.VITE_APP_API_URL}/api/drivers/`, { credentials: "include" }).then(res => res.json()).then(res => setDriverList(res.data)).catch(err => console.error(err));
+    fetch(`${import.meta.env.VITE_APP_API_URL}/api/trailers/`, { credentials: "include" }).then(res => res.json()).then(res => setTrailerList(res.data)).catch(err => console.error(err));
+    fetch(`${import.meta.env.VITE_APP_API_URL}/api/clients/`, { credentials: "include" }).then(res => res.json()).then(res => setClientList(res.data)).catch(err => console.error(err));
+    fetch(`${import.meta.env.VITE_APP_API_URL}/api/addresses/all`, { credentials: "include" }).then(res => res.json()).then(res => setAddressList(res)).catch(err => console.error(err));
 
   }, []);
 
@@ -193,7 +193,7 @@ const InvoiceListComponent: React.FC = () => {
       if (filterDate.from) params.set("from", filterDate.from);
       if (filterDate.to) params.set("to", filterDate.to);
       if (filters.addressId) params.set("addressId", filters.addressId);
-      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/getInvoice?${params.toString()}`,{credentials: "include"}).then(res => res.json()).then(res => { setInvoiceList(res.data); setTotal(res.total); setTotalPages(res.totalPages) }).catch(err => console.log(err));
+      fetch(`${import.meta.env.VITE_APP_API_URL}/api/invoices/getInvoice?${params.toString()}`, { credentials: "include" }).then(res => res.json()).then(res => { setInvoiceList(res.data); setTotal(res.total); setTotalPages(res.totalPages) }).catch(err => console.log(err));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -201,12 +201,12 @@ const InvoiceListComponent: React.FC = () => {
     }
   }, [page, debouncedSearch, filters, filterDate]);
 
-  const handleSave = (updated: InvoiceList) => {
-    // setInvoices((prev) => prev.map((inv) => (inv.id === updated.id ? updated : inv)));
-    setEditInvoice(null);
-    setViewInvoice(null);
-    addToast(`Invoice #${updated.id} updated successfully`);
-  };
+const handleSave = (updated: InvoiceList) => {
+  setInvoiceList((prev) => prev.map((inv) => (inv.id === updated.id ? updated : inv)));
+  setEditInvoice(null);
+  setViewInvoice(null);
+  addToast(`Invoice #${updated.id} updated successfully`);
+};
 
   const renderPageButtons = () => {
     const pages: (number | "…")[] = [];
@@ -522,10 +522,14 @@ const InvoiceListComponent: React.FC = () => {
       {editInvoice && (
         <EditModal
           invoice={editInvoice}
+          drivers={driverList}
+          trailers={trailerList}
+          clients={clientList}
           onClose={() => setEditInvoice(null)}
           onSave={handleSave}
         />
       )}
+
 
       {toasts.map((t) => (
         <div key={t.id} className={`il-toast ${t.type}`}>

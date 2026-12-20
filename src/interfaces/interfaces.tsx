@@ -37,6 +37,11 @@ interface InvoiceList {
     driver?: Drivers;
     trailer?: Trailers;
     client?: Clients;
+    ewayBillNo?: string;
+    addressId?: number;
+    billId?: number | null;
+    address?: Address;
+    Rows?: InvoiceRow[];   // returned by the list endpoint
 }
 
 interface Invoice {

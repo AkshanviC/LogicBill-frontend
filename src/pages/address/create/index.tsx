@@ -14,6 +14,16 @@ const empty = {
   gstin: "", State: "", code: "", clientId: "",
 };
 
+const Field = ({ label, name, children, error }: {
+  label: string; name: string; children: React.ReactNode; error?: string;
+}) => (
+  <div style={styles.fieldWrap}>
+    <label htmlFor={name} style={styles.label}>{label}</label>
+    {children}
+    {error && <span style={styles.fieldError}>{error}</span>}
+  </div>
+);
+
 const CreateAddress = () => {
   const navigate = useNavigate();
   const [form, setForm] = useState(empty);
@@ -81,16 +91,6 @@ const CreateAddress = () => {
       setLoading(false);
     }
   };
-
-  const Field = ({ label, name, children, error }: {
-    label: string; name: string; children: React.ReactNode; error?: string;
-  }) => (
-    <div style={styles.fieldWrap}>
-      <label htmlFor={name} style={styles.label}>{label}</label>
-      {children}
-      {error && <span style={styles.fieldError}>{error}</span>}
-    </div>
-  );
 
   return (
     <div style={styles.page}>
