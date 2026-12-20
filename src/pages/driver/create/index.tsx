@@ -5,6 +5,8 @@ import { authFetch } from "../../../utils/api";
 import { Field } from "../../../components/field";
 import TransportFirmPicker from "../../../components/transportFirmPicker";
 import type { TransportFirm } from "./interface";
+import { useNavigate } from "react-router-dom";
+
 // Move these into your interfaces folder if you prefer (e.g. interfaces/driver.ts)
 interface DriverFormData {
     name: string;
@@ -40,6 +42,7 @@ const TRANSPORT_FIRMS_PATH = "/api/transport-firms";
 const PHONE_REGEX = /^\+?[0-9\s\-().]{7,20}$/;
 
 export default function CreateDriver() {
+    const navigate=useNavigate();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string>("");
     const [success, setSuccess] = useState<string>("");
@@ -227,6 +230,14 @@ export default function CreateDriver() {
                     >
                         {loading ? <span style={styles.spinner} /> : "Create Driver"}
                     </button>
+                    <button
+            type="submit"
+            style={{ ...styles.cancelBtn, ...styles.mt10 }}
+            disabled={loading}
+            onClick={()=>navigate(-1)}
+          >
+            {loading ? <span style={styles.spinner} /> : "Cancel"}
+          </button>
                 </form>
             </div>
         </div>

@@ -142,6 +142,27 @@ const styles: Record<string, React.CSSProperties> = {
         letterSpacing: "0.2px",
         fontFamily: "inherit",
     },
+    mt10:{
+        marginTop:"10px"
+    },
+    cancelBtn: {
+        width: "100%",
+        padding: "12px",
+        background: "white",
+        color: "#1a1a2e",
+        border: "1px solid #1a1a2e",
+        borderRadius: "10px",
+        fontSize: "15px",
+        fontWeight: 600,
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: "8px",
+        letterSpacing: "0.2px",
+        fontFamily: "inherit",
+    },
+
     submitBtnDisabled: {
         opacity: 0.7,
         cursor: "not-allowed",
